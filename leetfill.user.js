@@ -1722,20 +1722,31 @@
         java: ['java'],
         python: ['python', 'python3']
     };
+    const SUPPORTED_LANGUAGE_IDS = new Set(Object.values(LANGUAGE_IDS).flat());
 
     const IDENTIFIER_TRIGGER_CHARACTERS =
         'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_'.split('');
 
     function configureEditorSuggestions(editor) {
         editor.updateOptions(EDITOR_SUGGEST_OPTIONS);
-        const enableJavaHints = () => {
-            if (isModelLanguage(editor.getModel(), LANGUAGE_IDS.java)) {
-                editor.updateOptions({ parameterHints: { enabled: true } });
+        let previousOvertype;
+        const updateLanguageOptions = () => {
+            const model = editor.getModel();
+            if (!SUPPORTED_LANGUAGE_IDS.has(model?.getLanguageId())) {
+                if (previousOvertype) editor.updateOptions({ autoClosingOvertype: previousOvertype });
+                previousOvertype = undefined;
+                return;
             }
+
+            // Monaco's 'auto' mode doesn't track every closing bracket inserted by snippets.
+            previousOvertype ??= editor.getRawOptions?.().autoClosingOvertype ?? 'auto';
+            const options = { autoClosingOvertype: 'always' };
+            if (isModelLanguage(model, LANGUAGE_IDS.java)) options.parameterHints = { enabled: true };
+            editor.updateOptions(options);
         };
-        enableJavaHints();
-        editor.onDidChangeModelLanguage?.(enableJavaHints);
-        editor.onDidChangeModel?.(enableJavaHints);
+        updateLanguageOptions();
+        editor.onDidChangeModelLanguage?.(updateLanguageOptions);
+        editor.onDidChangeModel?.(updateLanguageOptions);
     }
 
     function registerCompletionProvider(monaco, languageIds, provider) {
@@ -3254,11 +3265,10 @@
     }
 
     function registerPunctuationDiagnostics(monaco) {
-        const languages = new Set(Object.values(LANGUAGE_IDS).flat());
         const watchModel = (model) => {
             const update = () => {
                 if (model.isDisposed()) return;
-                const markers = languages.has(model.getLanguageId()) ? getPunctuationMarkers(monaco, model) : [];
+                const markers = SUPPORTED_LANGUAGE_IDS.has(model.getLanguageId()) ? getPunctuationMarkers(monaco, model) : [];
                 monaco.editor.setModelMarkers(model, 'leetfill-punctuation', markers);
             };
             model.onDidChangeContent(debounce(update, 150));

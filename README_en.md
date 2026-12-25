@@ -21,6 +21,8 @@ Tampermonkey userscript that adds **context-aware autocompletion** to LeetCode's
 
 Supports both **leetcode.com** and **leetcode.cn**.
 
+In C++, Java, and Python, typing a closing bracket or quote that matches the character immediately to the right of the cursor moves the cursor past it. For example, after completing `new boolean[]`, type `n]` to get `new boolean[n]` with the cursor after the `]`.
+
 The editor underlines Chinese punctuation and full-width symbols such as `，`, `；`, `（`, `）`, and full-width spaces in red. Hover to see the suggested half-width replacement. The underline disappears after you fix the character. Comments and strings are skipped.
 
 Python recognizes LeetCode parameter annotations such as `List[int]`, `list[int]`, `Dict`, `Set`, `Tuple`, and `Optional[TreeNode]`. It also infers common assignments including `[]`, `{}`, set literals, and `deque()`.
