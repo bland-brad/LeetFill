@@ -35,6 +35,8 @@ Python 会自动识别 LeetCode 函数参数中的 `List[int]`、`list[int]`、`
 
 输入类名和点号（如 `Arrays.`）可查看静态方法和常量。输入变量名和点号可查看实例成员。脚本能识别数组、嵌套泛型、常见的 `var` 初始化和部分链式调用。
 
+按回车或 Tab 确认方法补全时，脚本会自动加上 `()`。例如，补全 `text2.toCharArray()` 后可以直接输入分号。补全 `text2.charAt()` 等可传参的方法时，光标会停在括号内，并显示参数提示。方法名后已有括号时会保留原来的括号和参数。
+
 | 输入 | 补全示例 |
 |---|---|
 | `List<Integer> nums;` 后输入 `nums.` | `getFirst`、`getLast`、`removeLast`、`reversed` |
@@ -68,4 +70,4 @@ Python 会自动识别 LeetCode 函数参数中的 `List[int]`、`list[int]`、`
 
 ---
 
-<p align="center">v1.0.10 · MIT 协议 · <a href="https://github.com/Relilah-Wareen/LeetFill">GitHub</a></p>
+<p align="center">v1.0.12 · MIT 协议 · <a href="https://github.com/Relilah-Wareen/LeetFill">GitHub</a></p>

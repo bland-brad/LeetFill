@@ -35,6 +35,8 @@ In assignments, arguments and `return` statements, local variables and parameter
 
 Type a class name followed by a dot (e.g. `Arrays.`) for static methods and constants. Type a variable name followed by a dot for instance members. LeetFill recognizes arrays, nested generics, common `var` initializers and some chained calls.
 
+Press Enter or Tab to complete a method with `()`. After `text2.toCharArray()`, you can type a semicolon right away. For methods that accept arguments, such as `text2.charAt()`, the cursor lands inside the parentheses and parameter hints appear. Existing parentheses and arguments are preserved.
+
 | Input | Example suggestions |
 |---|---|
 | `nums.` after `List<Integer> nums;` | `getFirst`, `getLast`, `removeLast`, `reversed` |
@@ -68,4 +70,4 @@ Open any LeetCode problem page, type `.` or `->` to see suggestions.
 
 ---
 
-<p align="center">v1.0.10 · MIT License · <a href="https://github.com/Relilah-Wareen/LeetFill">GitHub</a></p>
+<p align="center">v1.0.12 · MIT License · <a href="https://github.com/Relilah-Wareen/LeetFill">GitHub</a></p>

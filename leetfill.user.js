@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LeetFill
 // @namespace    https://github.com/Relilah-Wareen/LeetFill
-// @version      1.0.10
+// @version      1.0.12
 // @description  Context-aware code completion for LeetCode's Monaco editor. Supports C++, Java 21, Python — container methods, algorithm snippets (for/while/dfs/bfs), variable type tracking, #include headers, function signature hints, and Chinese punctuation errors.
 // @author       Relilah-Wareen
 // @license      MIT
@@ -2144,7 +2144,17 @@
         return suggestions;
     }
 
-    function makeJavaMemberSuggestions(receiver, monaco, range, prefix) {
+    // Replace the whole identifier when editing in the middle of an existing call.
+    function javaCompletionTarget(model, position, word) {
+        const fullWord = model.getWordAtPosition?.(position);
+        const range = getRange(position, fullWord?.startColumn === word.startColumn ? fullWord : word);
+        const suffix = model.getLineContent?.(position.lineNumber).slice(range.endColumn - 1).trimStart() || '';
+        return { range, suffix };
+    }
+
+    const JAVA_PARAMETER_HINTS = { id: 'editor.action.triggerParameterHints', title: 'Show parameter hints' };
+
+    function makeJavaMemberSuggestions(receiver, monaco, { range, suffix }, prefix) {
         if (!receiver) return [];
         const type = normalizeJavaType(receiver.type);
         const api = JAVA_API[type];
@@ -2157,10 +2167,20 @@
         for (const [members, kind] of groups) {
             for (const name of members || []) {
                 if (!name.startsWith(prefix)) continue;
-                suggestions.push({
+                const item = {
                     label: name, kind, insertText: name, filterText: name, range,
                     detail: type + '.' + name, sortText: '00_' + name
-                });
+                };
+                if (kind === kinds.Method && !suffix.startsWith('(')) {
+                    if (javaOverloads(receiver, name).some(sig => sig.params.length > 0)) {
+                        item.insertText += '($0)';
+                        item.insertTextRules = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
+                        item.command = JAVA_PARAMETER_HINTS;
+                    } else {
+                        item.insertText += '()';
+                    }
+                }
+                suggestions.push(item);
             }
         }
         return suggestions;
@@ -2455,15 +2475,12 @@
         return !target.includes('<') || actual.slice(base.length) === target.slice(target.indexOf('<'));
     }
 
-    function javaConstructorSuggestions(expected, prefix, model, position, monaco, range) {
+    function javaConstructorSuggestions(expected, prefix, monaco, { range, suffix }) {
         const base = normalizeType(expected);
         const array = expected && normalizeJavaType(expected) === 'array';
         const implementations = JAVA_IMPLEMENTATIONS[base];
         const known = array || !!implementations || JAVA_CONCRETE_TYPES.includes(base);
         const candidates = array ? [base] : implementations || (known ? [base] : JAVA_CONCRETE_TYPES);
-        const word = model.getWordAtPosition?.(position);
-        if (word && word.startColumn === range.startColumn) range.endColumn = word.endColumn;
-        const suffix = model.getLineContent?.(position.lineNumber).slice(range.endColumn - 1).trimStart() || '';
         const generic = !array && expected?.includes('<');
         const suggestions = [];
         for (const name of candidates) {
@@ -2488,7 +2505,7 @@
             };
             if (insertText.includes('$0')) {
                 item.insertTextRules = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
-                if (!array) item.command = { id: 'editor.action.triggerParameterHints', title: 'Show parameter hints' };
+                if (!array) item.command = JAVA_PARAMETER_HINTS;
             }
             suggestions.push(item);
         }
@@ -2568,7 +2585,8 @@
                         const ctor = prefix.match(ctorPattern);
                         if (ctor) {
                             const { expected } = javaExpressionContext(prefix.slice(0, ctor.index), getIndex(model, true));
-                            const suggestions = javaConstructorSuggestions(expected, ctor[1], model, position, monaco, range);
+                            const target = javaCompletionTarget(model, position, word);
+                            const suggestions = javaConstructorSuggestions(expected, ctor[1], monaco, target);
                             return { suggestions };
                         }
                         const value = prefix.match(valuePattern);
@@ -2604,7 +2622,8 @@
                             });
                         }
                         const receiver = resolveJavaReceiver(maskJavaLiterals(expression), varTable);
-                        return { suggestions: makeJavaMemberSuggestions(receiver, monaco, range, memberMatch[1]) };
+                        const target = javaCompletionTarget(model, position, word);
+                        return { suggestions: makeJavaMemberSuggestions(receiver, monaco, target, memberMatch[1]) };
                     }
 
                     // Global suggestions
@@ -3309,7 +3328,7 @@
                 console.warn('[LeetFill] Failed to register punctuation diagnostics:', e.message);
             }
 
-            console.log('%c[LeetFill] v1.0.10 %cC++ | Java 21 | Python — method completion, snippets, headers, signatures, punctuation diagnostics loaded.',
+            console.log('%c[LeetFill] v1.0.12 %cC++ | Java 21 | Python — method completion, snippets, headers, signatures, punctuation diagnostics loaded.',
                 'background:#1a1a2e;color:#e94560;padding:2px 6px;font-weight:bold',
                 'color:#aaa');
         } catch (e) {
